@@ -479,7 +479,9 @@ class Engine:
         pw, q = sess.given.get(node), "`" if markdown else ""
         return f"Log in as {q}root{q}, password: {q}{pw}{q}" if pw else "Its root password is not given: see the tasks"
 
-    def candidate_info(self, sess: S.Session) -> dict[str, Any]:
+    def candidate_info(self, sess: S.Session, *, open_code_server: bool = True) -> dict[str, Any]:
+        """What the instructions give the candidate. `open_code_server=False` leaves the SSH tunnel
+        to code-server alone (the Exam Desk opens it from its own button)."""
         lab = self.lab(sess.exam)
         facts = lab.facts()
         nodes = []
@@ -500,7 +502,8 @@ class Engine:
                                "project_dir": facts["project_dir"]}
             info["inventory_md"] = facts["inventory_md"]
             info["git_url"] = facts["git_url"]
-            info["code_server"] = self.code_server_url(sess) if self.settings.code_server else ""
+            info["code_server_enabled"] = bool(self.settings.code_server)
+            info["code_server"] = self.code_server_url(sess) if self.settings.code_server and open_code_server else ""
         return info
 
     def code_server_url(self, sess: S.Session) -> str:

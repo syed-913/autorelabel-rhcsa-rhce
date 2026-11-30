@@ -250,3 +250,32 @@ def test_the_history_screen_opens_the_results_dashboard(configured, monkeypatch)
             srv.shutdown()
             srv.server_close()
         dashboard._running.clear()
+
+
+def test_the_instructions_screen_shows_the_nodes(configured, monkeypatch):
+    """Its text comes from autorelabel.instructions, shared with the Exam Desk."""
+    import time
+
+    from textual.widgets import Markdown
+
+    from autorelabel import session as S
+    from autorelabel.engine import Engine
+    from autorelabel.tui.exam import InstructionsScreen
+
+    info = {"exam": "rhcsa", "network": "172.25.250.0/24", "gateway": "172.25.250.254", "dns": "172.25.250.254",
+            "utility": "utility.lab.example.com",
+            "nodes": [{"name": "node1", "fqdn": "node1.lab.example.com", "ip": "172.25.250.11", "root_password": "redhat8"}]}
+    monkeypatch.setattr(Engine, "candidate_info", lambda self, sess, **_kw: info)
+    sess = S.Session(id="instr", exam="rhcsa", mode="exam", seed=1, created=time.time(), duration_s=9000,
+                     tasks=[{"points": 15}])
+
+    async def run() -> None:
+        app = AutorelabelApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            await pilot.pause()
+            app.push_screen(InstructionsScreen(sess))
+            await pilot.pause()
+            text = app.screen.query_one(Markdown).source
+            assert "| node1 | node1.lab.example.com | 172.25.250.11 | `redhat8` |" in text
+
+    asyncio.run(run())

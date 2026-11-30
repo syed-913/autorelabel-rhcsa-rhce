@@ -59,73 +59,11 @@ class InstructionsScreen(Screen[bool]):
         self.before_start = before_start
 
     def compose(self) -> ComposeResult:
-        eng = Engine()
-        info = eng.candidate_info(self.sess)
-        lines = [f"# {self.sess.exam.upper()} {'exam' if self.sess.mode == 'exam' else 'practice'} instructions", ""]
-        if self.sess.duration_s:
-            lines += [f"- You have **{self.sess.duration_s // 60} minutes** for **{len(self.sess.tasks)} tasks** "
-                      f"({sum(t['points'] for t in self.sess.tasks)} points; 210 to pass).",
-                      "- The clock starts when you press **Start**. You'll get warnings before the end; at "
-                      "zero the lab is **frozen** and graded automatically."]
-        lines += [
-            "- **Every node is rebooted before grading.** Only what survives the reboot counts.",
-            "- Tasks may depend on each other (e.g. software repositories); do the first tasks first.",
-            "",
-            "## Your systems",
-            "",
-            "| Node | Name | Address | root password |",
-            "|---|---|---|---|",
-        ]
-        for n in info["nodes"]:
-            pw = f"`{n['root_password']}`" if n["root_password"] else "**unknown: see the tasks**"
-            lines.append(f"| {n['name']} | {n['fqdn']} | {n['ip']} | {pw} |")
-        if info["exam"] == "rhce":
-            acc, ctl = info["accounts"], info["control"]
-            lines += [
-                "",
-                f"Network {info['network']} · DNS {info['dns']} · utility server `{info['utility']}` "
-                "(repositories, Git, Ansible content).",
-                "",
-                "## Accounts",
-                "",
-                f"- **Work on `control` as `{ctl['user']}`** (password `{acc.get('student', '?')}`), in "
-                f"`{ctl['project_dir']}`. `{ctl['user']}` may use sudo.",
-                f"- Managed nodes have a user **`ansible`** with the password `{acc.get('ansible', '?')}`.",
-                f"- Git repository: `{info['git_url']}` (user `{ctl['user']}`, same password).",
-            ]
-            if info.get("code_server"):
-                lines.append(f"- VS Code in your browser (code-server): **{info['code_server']}** "
-                             f"(password: the `{ctl['user']}` password).")
-            lines += ["", "## Inventory groups", "", info["inventory_md"]]
-            how = (f"- From another terminal: `./autorelabel ssh control` (as {ctl['user']}), "
-                   "`./autorelabel ssh node1` (as root) or `./autorelabel console node1` "
-                   "(serial console; **Ctrl+]** to leave).")
-        else:
-            lines += [
-                "",
-                f"Network {info['network']} · gateway {info['gateway']} · DNS {info['dns']} · "
-                f"utility server `{info['utility']}` (repositories, NTP, NFS, Flatpak).",
-            ]
-            how = ("- From another terminal: `./autorelabel ssh node1` (as root) or `./autorelabel console node1` "
-                   "(serial console: GRUB, emergency mode; **Ctrl+]** to leave).")
-        lines += [
-            "",
-            "## How to work",
-            "",
-            how,
-            "- From this screen: select a node in the bottom bar and press **s** (SSH) or **c** (console); "
-            "you return here when you exit.",
-            *(["- Keep the time left in view in another terminal: `./autorelabel exam timer`."]
-              if self.sess.duration_s else []),
-            "",
-            "## Rules",
-            "",
-            "- Do **not** modify the `mgmt0` interface, the `vagrant` account or its sudo rule: they are how "
-            "your work is graded.",
-            "- Don't touch the utility server.",
-        ]
+        from ..instructions import markdown
+
+        text = markdown(self.sess, Engine().candidate_info(self.sess))
         with VerticalScroll():
-            yield Markdown("\n".join(lines))
+            yield Markdown(text)
         with Horizontal(id="form-buttons"):
             if self.before_start:
                 yield Button("Start the exam" if self.sess.duration_s else "Start", id="start", variant="success")
