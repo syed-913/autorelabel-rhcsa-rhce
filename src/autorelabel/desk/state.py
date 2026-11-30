@@ -32,6 +32,10 @@ def snapshot(load_session: Callable[[], S.Session | None], get_engine: Callable[
         out["tasks"], out["nodes"] = _tasks(eng, sess), _nodes(eng, sess)
     else:
         out["tasks"], out["nodes"] = [], []
+    if same and previous.get("instructions"):
+        out["instructions"] = previous["instructions"]
+    else:
+        out["instructions"] = _instructions(eng, sess) if eng is not None else ""
     if eng is not None and (with_nodes or not same):
         _power(eng, sess, out["nodes"])
     health = read_json(sess.dir / "health.json", default={}) or {}
@@ -55,6 +59,27 @@ def _tasks(eng: Any, sess: S.Session) -> list[dict[str, Any]]:
              "consoleOnly": bool(t.get("console_only"))} for t in rendered]
 
 
+def _instructions(eng: Any, sess: S.Session) -> str:
+    """The exam instructions (nodes, passwords, network, rules): readable before the start too, as
+    in the real exam."""
+    from ..instructions import markdown
+
+    try:
+        return markdown(sess, eng.candidate_info(sess, open_code_server=False), desk=True)
+    except Exception:
+        return ""
+
+
+def _passwords(sess: S.Session, node: str) -> list[str]:
+    """For the line under the node tabs: the passwords a candidate logs in to this node with."""
+    out = []
+    if sess.exam == "rhce" and node == "control" and sess.accounts.get("student"):
+        out.append(f"student password {sess.accounts['student']}")
+    root = sess.given.get(node)
+    out.append(f"root password {root}" if root else "root password not given: see the tasks")
+    return out
+
+
 def _nodes(eng: Any, sess: S.Session) -> list[dict[str, Any]]:
     try:
         lab = eng.lab(sess.exam)
@@ -63,7 +88,8 @@ def _nodes(eng: Any, sess: S.Session) -> list[dict[str, Any]]:
         return []
     return [{"name": v.name, "fqdn": v.spec.fqdn, "ip": v.lab_ip, "domain": v.domain,
              "user": "student" if sess.exam == "rhce" and v.name == "control" else "root",
-             "login": eng.console_login(sess, v.name), "power": "unknown"} for v in vms]
+             "login": eng.console_login(sess, v.name), "passwords": _passwords(sess, v.name),
+             "power": "unknown"} for v in vms]
 
 
 def _power(eng: Any, sess: S.Session, nodes: list[dict[str, Any]]) -> None:

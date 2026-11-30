@@ -94,6 +94,7 @@ code {font-family: var(--mono); font-size: .92em; background: var(--surface); bo
 .task {overflow-y: auto; padding: 6px 18px 18px; outline: none}
 .task h2 {margin: 4px 0 2px; font-family: var(--display); font-weight: 650; font-size: 22px; letter-spacing: -.02em; line-height: 1.2}
 .task .meta {font-size: 13px; color: var(--muted); font-family: var(--mono)}
+.task h3 {margin: 18px 0 4px; font-family: var(--display); font-weight: 650; font-size: 17px}
 .task p, .task li {max-width: 62ch}
 .task pre {background: var(--term-bg); color: var(--term-text); padding: 10px 12px; overflow-x: auto; font: 13px/1.5 var(--mono)}
 .task-actions {display: flex; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--rule)}
@@ -111,6 +112,7 @@ code {font-family: var(--mono); font-size: .92em; background: var(--surface); bo
 .node-tab[aria-selected="true"] {border-bottom-color: var(--link); font-weight: 700}
 .node-tab .ok {color: var(--ok)} .node-tab .warn {color: var(--warn)} .node-tab .bad {color: var(--bad)}
 .term-actions {display: flex; gap: 6px; flex-wrap: wrap}
+.node-info {flex-basis: 100%; margin: 0; font: 12px/1.4 var(--mono); color: var(--muted)}
 
 .stage {display: grid; gap: 10px; padding: 10px; min-height: 0; background: var(--bg)}
 .stage.two {grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)}

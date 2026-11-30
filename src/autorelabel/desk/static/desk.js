@@ -18,7 +18,7 @@
                  'in shutdown': ['↻', 'rebooting', 'warn'], crashed: ['✗', 'crashed', 'bad'], unknown: ['?', 'unknown', '']};
 
   let secret = sessionStorage.getItem(KEY) || '';
-  let control = null, state = {}, currentTask = 1, currentNode = '', split = innerWidth >= 1600, retry = 0;
+  let control = null, state = {}, currentTask = 1, lastTask = 1, currentNode = '', split = innerWidth >= 1600, retry = 0;
   const tiles = new Map();                     // terminal id -> tile
   let busy = '';
 
@@ -134,8 +134,11 @@
   function renderTasks() {
     // before the clock starts the tasks stay hidden, as on the exam: reading time is exam time
     const grid = $('task-grid'), tasks = state.state === 'ready' ? [] : state.tasks || [];
-    if (!tasks.length) { grid.replaceChildren(); grid.dataset.sig = ''; if (!unchanged($('task'), ['empty', state.state, state.taskCount])) $('task').replaceChildren(emptyTasks()); return; }
-    if (!tasks.some((t) => t.number === currentTask)) currentTask = tasks[0].number;
+    const reading = currentTask === 0;          // the instructions, in the task's place
+    $('instructions').setAttribute('aria-pressed', String(reading));
+    $('mark-done').disabled = $('mark-flag').disabled = reading || !tasks.length;
+    if (!tasks.length) { grid.replaceChildren(); grid.dataset.sig = ''; if (reading) showInstructions(); else if (!unchanged($('task'), ['empty', state.state, state.taskCount])) $('task').replaceChildren(emptyTasks()); return; }
+    if (!reading && !tasks.some((t) => t.number === currentTask)) currentTask = tasks[0].number;
     if (!unchanged(grid, [tasks.map((t) => t.number), state.marks, currentTask])) grid.replaceChildren(...tasks.map((t) => {
       const mark = state.marks[String(t.number)] || '';
       const b = el('button', `task-num ${mark}`); b.type = 'button'; b.setAttribute('role', 'tab');
@@ -145,6 +148,7 @@
       b.onclick = () => { currentTask = t.number; renderTasks(); };
       return b;
     }));
+    if (reading) { showInstructions(); return; }
     const t = tasks.find((x) => x.number === currentTask);
     if (!t) return;
     const mark = state.marks[String(t.number)] || '';
@@ -155,6 +159,12 @@
     art.replaceChildren(el('p', 'meta', meta), el('h2', '', t.title), ...markdown(t.prompt));
     art.dataset.task = String(t.number); art.scrollTop = scroll;
     setMarkButtons(mark);
+  }
+  function showInstructions() {
+    const art = $('task');
+    if (unchanged(art, ['instructions', state.instructions])) return;
+    art.replaceChildren(...markdown(state.instructions || 'The instructions appear here when the lab is ready.'));
+    art.dataset.task = '0'; art.scrollTop = 0;
   }
   function setMarkButtons(mark) {
     $('mark-done').textContent = mark === 'done' ? '✓ Done (undo)' : 'Mark done';
@@ -185,6 +195,8 @@
     for (const line of lines) {
       if (code !== null) { if (line.trim().startsWith('```')) { out.push(el('pre', '', code.join('\n'))); code = null; } else code.push(line); continue; }
       if (line.trim().startsWith('```')) { flush(); code = []; continue; }
+      const head = line.match(/^(#{1,3})\s+(.*)$/);
+      if (head) { flush(); out.push(inline(head[2], el(head[1].length === 1 ? 'h2' : 'h3'))); continue; }
       const item = line.match(/^\s*(?:[-*]|\d+\.)\s+(.*)$/);
       if (item) { if (para.length) { out.push(inline(para.join(' '), el('p'))); para = []; } list = list || el(/^\s*\d/.test(line) ? 'ol' : 'ul'); list.append(inline(item[1], el('li'))); continue; }
       if (!line.trim()) { flush(); continue; }
@@ -208,6 +220,8 @@
       return b;
     }));
     $('reset-node').textContent = currentNode ? `Reset ${currentNode}` : 'Reset node';
+    const n = nodes.find((x) => x.name === currentNode);
+    $('node-info').textContent = n ? [n.fqdn, n.ip, ...(n.passwords || [])].join(' · ') : '';
   }
 
   // --- terminals ----------------------------------------------------------------------------------
@@ -297,10 +311,11 @@
   }
 
   // --- actions ----------------------------------------------------------------------------------
-  const mark = (kind) => { const now = state.marks[String(currentTask)] || ''; send({do: 'mark', task: currentTask, mark: now === kind ? '' : kind}); };
+  const mark = (kind) => { if (!currentTask) return; const now = state.marks[String(currentTask)] || ''; send({do: 'mark', task: currentTask, mark: now === kind ? '' : kind}); };
   $('mark-done').onclick = () => mark('done');
   $('mark-flag').onclick = () => mark('flag');
-  const step = (d) => { const nums = (state.tasks || []).map((t) => t.number), i = nums.indexOf(currentTask); if (nums.length) { currentTask = nums[(i + d + nums.length) % nums.length]; renderTasks(); $('task').focus(); } };
+  const step = (d) => { const nums = (state.tasks || []).map((t) => t.number), i = nums.indexOf(currentTask); if (nums.length) { currentTask = i < 0 ? nums[d > 0 ? 0 : nums.length - 1] : nums[(i + d + nums.length) % nums.length]; renderTasks(); $('task').focus(); } };
+  $('instructions').onclick = () => { if (currentTask) { lastTask = currentTask; currentTask = 0; } else currentTask = lastTask; renderTasks(); $('task').focus(); };
   $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
   $('new-shell').onclick = () => currentNode && send({do: 'shell', node: currentNode});
   $('new-console').onclick = () => currentNode && send({do: 'console', node: currentNode});

@@ -34,6 +34,7 @@
     <span id="lab-state" class="chip" role="status"></span>
     <div class="clock"><span id="clock" class="clock-time">-:--:--</span><span id="clock-note" class="clock-note"></span></div>
     <div class="top-actions">
+      <button type="button" id="instructions" class="btn" aria-pressed="false">Instructions</button>
       <button type="button" id="fullscreen" class="btn">Full screen</button>
       <button type="button" id="end-exam" class="btn danger">End exam</button>
     </div>
@@ -63,6 +64,7 @@
           <button type="button" id="reset-node" class="btn danger-quiet">Reset node</button>
           <button type="button" id="vscode" class="btn" hidden>Open VS Code</button>
         </div>
+        <p id="node-info" class="node-info"></p>
       </div>
       <div id="stage" class="stage"></div>
     </section>

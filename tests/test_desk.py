@@ -43,6 +43,13 @@ class FakeEngine:
     def console_login(self, sess, node):
         return "Log in as root, password: redhat"
 
+    def candidate_info(self, sess, open_code_server=True):
+        assert not open_code_server              # the desk never opens the code-server tunnel itself
+        return {"exam": "rhcsa", "network": "172.25.250.0/24", "gateway": "172.25.250.254", "dns": "172.25.250.254",
+                "utility": "utility.lab.example.com",
+                "nodes": [{"name": "node1", "fqdn": "node1.lab.example.com", "ip": "172.25.250.11",
+                           "root_password": sess.given.get("node1")}]}
+
     def size_console(self, sess, node, cols, rows):
         self.sized.append((node, cols, rows))
         return True
@@ -450,6 +457,25 @@ def test_no_task_text_before_the_exam_starts(sess):
             await c.recv()
             state = (await until(c, lambda m: "state" in m and m["state"].get("open")))["state"]
         assert state["tasks"] == [] and state["taskCount"] == 1 and "Task one" not in json.dumps(state)
+    run(make_desk(sess), body)
+
+
+def test_the_instructions_and_each_nodes_passwords_are_on_the_page(sess):
+    """As on the real exam's instructions page, readable before the start too (unlike the tasks)."""
+    s = S.load(sess.id)
+    s.given = {"node1": "redhat8"}
+    s.state = S.READY
+    s.save()
+
+    async def body(desk):
+        secret = await sign_in(desk)
+        async with ws(desk, "/ws/control") as c:
+            await c.send(json.dumps({"secret": secret}))
+            await c.recv()
+            state = (await until(c, lambda m: "state" in m and m["state"].get("open")))["state"]
+        assert "node1.lab.example.com" in state["instructions"] and "root password `redhat8`" in state["instructions"]
+        assert state["nodes"][0]["passwords"] == ["root password redhat8"]
+        assert state["tasks"] == []
     run(make_desk(sess), body)
 
 
