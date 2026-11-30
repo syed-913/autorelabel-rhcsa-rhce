@@ -4,6 +4,12 @@ Changes to the program, newest first. Planned versions are in [ROADMAP.md](ROADM
 
 Versions follow [semantic versioning](https://semver.org): a patch release (1.0.1) only fixes things, a minor release (1.1.0) adds something without breaking what you use, and a major release (2.0.0) may change how things work. The website and documentation aren't versioned. Check yours with `./autorelabel --version`.
 
+## 1.5.2 (unreleased)
+
+### Fixed
+
+- **The Exam Desk didn't show the exam instructions.** A node's root password appeared only in the header of an open console, and RHCE's `student` password nowhere. The desk now has an **Instructions** button with the same instructions as the text interface: the nodes with their addresses and root passwords, the network, the RHCE accounts and the rules. The line under the node tabs gives the selected node's address and passwords.
+
 ## 1.5.1 (2026-11-28)
 
 ### Fixed
