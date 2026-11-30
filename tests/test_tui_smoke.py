@@ -264,7 +264,8 @@ def test_the_instructions_screen_shows_the_nodes(configured, monkeypatch):
 
     info = {"exam": "rhcsa", "network": "172.25.250.0/24", "gateway": "172.25.250.254", "dns": "172.25.250.254",
             "utility": "utility.lab.example.com",
-            "nodes": [{"name": "node1", "fqdn": "node1.lab.example.com", "ip": "172.25.250.11", "root_password": "redhat8"}]}
+            "nodes": [{"name": "node1", "fqdn": "node1.lab.example.com", "ip": "172.25.250.11",
+                       "root_password": "redhat8"}]}
     monkeypatch.setattr(Engine, "candidate_info", lambda self, sess, **_kw: info)
     sess = S.Session(id="instr", exam="rhcsa", mode="exam", seed=1, created=time.time(), duration_s=9000,
                      tasks=[{"points": 15}])

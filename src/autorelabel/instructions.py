@@ -29,8 +29,8 @@ def markdown(sess: S.Session, info: dict[str, Any], *, desk: bool = False) -> st
     ]
     if desk:
         for n in info["nodes"]:
-            pw = f"root password `{n['root_password']}`" if n["root_password"] else "root password **unknown: see the tasks**"
-            lines.append(f"- **{n['name']}**: `{n['fqdn']}`, {n['ip']}, {pw}")
+            pw = f"`{n['root_password']}`" if n["root_password"] else "**unknown: see the tasks**"
+            lines.append(f"- **{n['name']}**: `{n['fqdn']}`, {n['ip']}, root password {pw}")
     else:
         lines += ["| Node | Name | Address | root password |", "|---|---|---|---|"]
         for n in info["nodes"]:
