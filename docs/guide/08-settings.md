@@ -6,6 +6,7 @@ Open **Settings** from the home screen (or press `s` there), or use `./autorelab
 
 | In the Settings screen | `config` key | Default | What it does |
 |---|---|---|---|
+| Root password for the lab nodes | `root_password` | empty | Your own root password for every node, so you never have to look it up. Each exam or practice sets it when it starts. Use 4 to 64 letters, digits or `. _ @ % + = ! # ^ * -`, and nothing you use outside the lab. Empty: a new random one each session, given in the instructions. In an RHCSA exam you still reset node2's, to the password its task gives. |
 | Scoring | `scoring` | `partial` | `partial`: each check earns its share of the task's points. `strict`: a task scores only if every check passes. See [Grading](05-grading-and-results.md#how-the-points-are-calculated). |
 | Show task difficulty during the exam | `show_difficulty_during_exam` | `false` | Shows easy, medium or hard next to each task during an exam. Practice always shows it. |
 | Forgive host downtime | `forgive_downtime` | `true` | Time while your computer sleeps, has crashed or is off doesn't count against the exam clock. Turn it off for a strict wall clock. |

@@ -19,8 +19,8 @@ This page is a reference for everything on the exam screen: its parts, its keys,
 |---|---|
 | ↑ / ↓ | Move through the task list. |
 | ← / → | Select a node in the node bar. |
-| `s` | Open SSH to the selected node. You return to this screen when you log out. |
-| `c` | Open the selected node's serial console. `Ctrl+]` brings you back. |
+| `s` | Open SSH to the selected node in the [work view](#the-work-view-the-task-beside-your-terminal), beside the selected task. `Ctrl+]` brings you back. |
+| `c` | Open the selected node's serial console in the work view. `Ctrl+]` brings you back. |
 | `n` | The node actions menu (below). |
 | `d` | Mark the selected task as done (press again to clear). |
 | `f` | Flag the selected task (press again to clear). |
@@ -36,6 +36,25 @@ In [practice mode](06-practice.md) three more keys work: `k` checks your work no
 
 > **Why does the console show a blank screen?**
 > A serial console only prints when something writes to it. Press Enter and the login prompt (or the GRUB menu, or an emergency shell) appears. If the node is booting, wait a moment and press Enter again.
+
+## The work view: the task beside your terminal
+
+`s` and `c` open the node's terminal inside autorelabel, with the selected task on the left, so its addresses, names and numbers stay in sight while you type. The terminal is a full one: `vim`, `less`, `nmtui`, Tab completion and `Ctrl+C` all work as in any terminal.
+
+| Key | What it does |
+|---|---|
+| `Ctrl+]` | Back to the task list, to mark the task, pick another node or check your work. The terminal keeps running: `s` or `c` on the same node brings it back where you left it. |
+| `Alt+←` / `Alt+→` | Show the previous or next task beside the terminal. |
+| `Alt+↑` / `Alt+↓` | Scroll the task. The mouse wheel over the task scrolls it too. |
+| `Shift+PageUp` / `Shift+PageDown` | Scroll back through the terminal's output. The mouse wheel does the same. |
+
+Every other key goes to the program in the terminal, `Ctrl+Q` included. To copy text, hold Shift while you drag the mouse: your terminal then selects text instead of passing the mouse to autorelabel.
+
+> **Can I still use my own terminal?**
+> Yes. The node actions menu (`n`) also opens SSH and the console in the whole window, the way autorelabel did before 1.6.0: autorelabel steps aside until you log out or press `Ctrl+]`. And `./autorelabel ssh node1` works from any other terminal.
+
+> **What happens to the terminals when the time is up?**
+> They stop taking input, like the nodes. When you quit autorelabel, it ends their sessions.
 
 ## Node actions
 
@@ -84,7 +103,8 @@ Open it with `w` on this screen, or run `./autorelabel desk` in a terminal. Your
 | The node tabs | One per node, with its state in words: running, off, rebooting, unreachable. |
 | New shell | SSH to the node, as root (on RHCE's control node, as student). You type the password, as in the exam. |
 | Open console | The node's serial console, for the tasks without a network and for interrupting the boot. |
-| Split | Two terminals side by side: the node's newest and, beside it, the newest of any node, so node1's console can sit next to node2's shell. On a wide screen this is the default. |
+| Split ⇆ | Two terminals side by side: the node's newest and, beside it, the newest of any node, so node1's console can sit next to node2's shell. On a wide screen this is the default. |
+| Split ⇅ | The same two terminals, one above the other, each the full width. |
 | Reset node | Back to how the node was when the exam started. Everything you changed on it is lost, and you are asked first. |
 | Open VS Code | RHCE only: VS Code in the browser, on the control node. |
 | End exam | The same as `x` here. You are asked first. |

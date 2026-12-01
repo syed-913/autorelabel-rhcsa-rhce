@@ -4,13 +4,16 @@ Practice mode is for learning, not for testing yourself. You pick the tasks, the
 
 ## Starting a practice session
 
-On the home screen choose **Practice RHCSA: pick tasks** (or **Practice RHCE**). The list shows every task in the bank, grouped by objective domain, with its difficulty.
+On the home screen choose **Practice RHCSA: pick tasks** (or **Practice RHCE**). The list shows every task in the bank under its objective domain, with its difficulty. The line under the list says more about the highlighted task.
 
 - Press **Space** to tick or untick a task.
 - Press **Enter** to start with the ticked tasks. With none ticked, Enter starts the highlighted task.
 - You can pick up to 10 tasks per session.
 
 autorelabel then prepares the lab, as for an exam, and shows the instructions. Press **Start**, and the exam screen opens without a clock.
+
+> **What does ⚑ mean next to a task?**
+> The task holds up others: it starts with a node that doesn't boot, a root password you have to reset, a node off the lab network, or no repositories. Picked with other tasks on the same node, it comes first in your session, the way the real exam puts such tasks at the top. Every task without ⚑ stands on its own: it needs no other task, and no other task needs it.
 
 > **Can I practise while an exam is running?**
 > No. Finish or abandon the exam first. There is only one lab, and practice would change it under your exam.

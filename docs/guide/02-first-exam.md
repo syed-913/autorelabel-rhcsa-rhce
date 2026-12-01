@@ -68,7 +68,7 @@ You do the work in your own terminals, in two ways:
 - **SSH**, for most tasks: `./autorelabel ssh node1` logs you in as root over the lab network. Type the root password from the instructions when SSH asks for it. In an RHCE exam, `./autorelabel ssh control` logs you in as `student` (with the `student` password), which is where you work.
 - **The serial console**, for tasks that need it (GRUB, `rd.break`, emergency mode, or a node without network): `./autorelabel console node1`. Press Enter for a prompt, and `Ctrl+]` to leave.
 
-You can also open both from the exam screen: select a node in the bottom bar with ←/→, then press `s` for SSH or `c` for the console. The exam screen returns when you exit.
+You can also open both from the exam screen: select a node in the bottom bar with ←/→, then press `s` for SSH or `c` for the console. They open beside the task you selected, so you can read it while you work; `Ctrl+]` takes you back to the task list. See [the work view](03-exam-screen.md#the-work-view-the-task-beside-your-terminal).
 
 > **Why can't I SSH to node1 or node2 at the start of an RHCSA exam?**
 > node1 starts without a network configuration on its lab interface, and configuring it is one of the tasks. Until you do, the console is the only way in: log in as `root` with the password from the instructions (the console prints it when you connect, and it is shown under the task too). node2 has a network, but its root password is unknown until you reset it through the console. That is how a real RHCSA exam usually begins: the first few tasks open the door to everything else. The list is in an order you can work from the top: a task that leaves a node unreachable or unbootable comes before the tasks that need that node.
