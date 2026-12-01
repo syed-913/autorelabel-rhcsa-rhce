@@ -48,7 +48,7 @@ In [practice mode](06-practice.md) three more keys work: `k` checks your work no
 | `Alt+↑` / `Alt+↓` | Scroll the task. The mouse wheel over the task scrolls it too. |
 | `Shift+PageUp` / `Shift+PageDown` | Scroll back through the terminal's output. The mouse wheel does the same. |
 
-Every other key goes to the program in the terminal, `Ctrl+Q` included. To copy text, hold Shift while you drag the mouse: your terminal then selects text instead of passing the mouse to autorelabel.
+Every other key goes to the program in the terminal, `Ctrl+Q` included. To copy text, hold Shift while you drag the mouse: your terminal then selects the text itself and keeps the mouse from autorelabel.
 
 > **Can I still use my own terminal?**
 > Yes. The node actions menu (`n`) also opens SSH and the console in the whole window, the way autorelabel did before 1.6.0: autorelabel steps aside until you log out or press `Ctrl+]`. And `./autorelabel ssh node1` works from any other terminal.
