@@ -229,9 +229,10 @@ class TermSession:
 SESSIONS: dict[str, TermSession] = {}
 
 
-def close_all(prefix: str = "") -> None:
-    """End the programs of the terminals whose key starts with `prefix` (all of them by default)."""
-    for key in [k for k in SESSIONS if k.startswith(prefix)]:
+def close_all(prefix: str = "", *, keep: bool = False) -> None:
+    """End the programs of the terminals whose key starts with `prefix` (all of them by default),
+    or with `keep`, of all the others."""
+    for key in [k for k in SESSIONS if k.startswith(prefix) != keep]:
         SESSIONS.pop(key).close()
 
 

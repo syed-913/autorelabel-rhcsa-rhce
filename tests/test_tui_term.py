@@ -168,7 +168,7 @@ def test_close_all_ends_only_the_sessions_asked_for():
     a, b = Fake(), Fake()
     T.SESSIONS.update({"s1:ssh:node1": a, "s2:ssh:node1": b})
     try:
-        T.close_all("s1:")
+        T.close_all("s2:", keep=True)
         assert a.closed and not b.closed and list(T.SESSIONS) == ["s2:ssh:node1"]
     finally:
         T.close_all()

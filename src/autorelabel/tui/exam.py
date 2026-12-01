@@ -151,6 +151,9 @@ class ExamScreen(Screen[None]):
         yield Footer()
 
     def on_mount(self) -> None:
+        from .term import close_all
+
+        close_all(f"{self.sess.id}:", keep=True)     # an earlier session's shells: its nodes are gone
         lst = self.query_one("#task-list", ListView)
         for t in self.tasks:
             lst.append(ListItem(Label(self._task_label(t)), id=f"t{t['number']}"))
@@ -395,6 +398,9 @@ class ExamScreen(Screen[None]):
     def action_submit(self) -> None:
         def go(yes: bool | None) -> None:
             if yes:
+                from .term import close_all
+
+                close_all(f"{self.sess.id}:")
                 self.engine.submit(self.sess)
                 self.app.switch_screen(GradingScreen(S.load(self.sess.id)))
         label = "End the exam now and grade it?" if not self.practice else "Finish this practice session?"
