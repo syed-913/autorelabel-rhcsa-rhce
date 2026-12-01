@@ -4,6 +4,13 @@ Changes to the program, newest first. Planned versions are in [ROADMAP.md](ROADM
 
 Versions follow [semantic versioning](https://semver.org): a patch release (1.0.1) only fixes things, a minor release (1.1.0) adds something without breaking what you use, and a major release (2.0.0) may change how things work. The website and documentation aren't versioned. Check yours with `./autorelabel --version`.
 
+## 1.5.3 (2026-12-01)
+
+### Fixed
+
+- **A task left node2 unreachable without saying so.** *Bring the network up automatically at boot* starts with node2's lab connection down, so SSH to node2 failed with "No route to host", also while you worked on node2's other tasks. Its prompt only spoke of "after every reboot". It now says that node2 starts unreachable, and it is marked as a console task, like *Configure node1's network*, with the console and how to log in under it.
+- **The task list can be worked from the top.** The tasks that hold up a node now come first, each after the ones it needs: a node that doesn't boot, node2's unknown root password, a node that isn't on the lab network. The repositories task, which covers node1 and node2, came before the reset of node2's root password, which you need to log in to node2 at all; it now comes after it. A practice session lists its tasks in the same order.
+
 ## 1.5.2 (2026-12-01)
 
 ### Fixed
