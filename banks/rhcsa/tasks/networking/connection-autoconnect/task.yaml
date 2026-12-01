@@ -8,12 +8,14 @@ difficulty_reason: >
   by hand fixes nothing permanently.
 estimated_minutes: 5
 node: node2
+console_only: true
 exclusive: [node2-lab-connection]
 
 prompt: |
-  After every reboot, node2 is unreachable on the lab network until someone activates its network
-  connection by hand. Fix this so the lab network on `{{lab.node2.nic}}` comes up automatically at
-  boot.
+  node2 is unreachable on the lab network: its connection on `{{lab.node2.nic}}` does not come up
+  at boot, so after every reboot someone has to activate it by hand, and you cannot reach node2
+  over SSH yet. Use its console (`./autorelabel console node2`) and fix this so the lab network
+  on `{{lab.node2.nic}}` comes up automatically at boot.
 
 requirements:
   R1: "after a reboot node2 is reachable on {{lab.node2.ip}} without manual action"
