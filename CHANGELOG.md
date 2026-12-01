@@ -4,6 +4,19 @@ Changes to the program, newest first. Planned versions are in [ROADMAP.md](ROADM
 
 Versions follow [semantic versioning](https://semver.org): a patch release (1.0.1) only fixes things, a minor release (1.1.0) adds something without breaking what you use, and a major release (2.0.0) may change how things work. The website and documentation aren't versioned. Check yours with `./autorelabel --version`.
 
+## 1.6.0 (2026-12-01)
+
+### Added
+
+- **The task beside your terminal, in the text interface.** `s` and `c` on the exam screen now open the node's SSH session or console inside autorelabel, with the selected task beside it, so its addresses and names stay in sight while you type. `Ctrl+]` goes back to the task list to mark the task or pick another node; the terminal keeps running, and `s` or `c` brings it back where you left it. `Alt+←` and `Alt+→` show the other tasks, and `Shift+PageUp` scrolls back through the output. `vim`, `less`, Tab completion and `Ctrl+C` work as in any terminal. The node actions menu (`n`) still opens SSH and the console in the whole window.
+- **Your own root password.** Set it in Settings, or with `./autorelabel config root_password=...`, and every node's root account gets it when an exam or practice starts, so you never have to look it up. Left empty, each session gets a random one, as before. In an RHCSA exam you still reset node2's, to the password its task gives.
+- **The practice list shows which tasks hold up others.** Tasks are grouped under their objective domains, and ⚑ marks the ones that start with a node that doesn't boot, a root password to reset, a node off the lab network or no repositories. The line under the list gives the reason. Every task without ⚑ stands on its own.
+- **The Exam Desk splits both ways.** Split ⇅ puts two terminals one above the other, each the full width; Split ⇆ still puts them side by side.
+
+### Changed
+
+- autorelabel's private Python environment also gets [pyte](https://github.com/selectel/pyte), the terminal emulator behind the new terminal. The launcher installs it on its own, pinned and checked like the other packages.
+
 ## 1.5.3 (2026-12-01)
 
 ### Fixed
