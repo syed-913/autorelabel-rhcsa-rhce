@@ -194,6 +194,15 @@ class AutorelabelApp(App[None]):
         self.push_screen(OperationScreen("Retake: same tasks, fresh start", fn, cancellable=False),
                          lambda s: s and self.show_instructions(s))
 
+    async def action_quit(self) -> None:
+        """Ctrl+Q quits, except in a terminal, where it belongs to the program (XON, vim)."""
+        from .term import TermView
+
+        if isinstance(self.focused, TermView):
+            self.focused.session.send(b"\x11")
+            return
+        await super().action_quit()
+
     def pop_to_home(self) -> None:
         while len(self.screen_stack) > 2:
             self.pop_screen()
@@ -202,8 +211,13 @@ class AutorelabelApp(App[None]):
 
 
 def run_tui(start: str | None = None) -> int:
+    from .term import close_all
+
     app = AutorelabelApp(start)
-    app.run()
+    try:
+        app.run()
+    finally:
+        close_all()                  # the shells run in sessions of their own: end them with the app
     # Textual keeps the exception that stopped the app (and prints its traceback on exit).
     exc = getattr(app, "_exception", None)
     if exc is not None:

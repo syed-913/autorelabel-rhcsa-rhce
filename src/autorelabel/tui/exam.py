@@ -59,9 +59,14 @@ class InstructionsScreen(Screen[bool]):
         self.before_start = before_start
 
     def compose(self) -> ComposeResult:
+        from .. import config
         from ..instructions import markdown
 
         text = markdown(self.sess, Engine().candidate_info(self.sess))
+        if self.before_start and not self.sess.own_password and not config.load().root_password:
+            text += ("\n\n> **Tip:** choose your own root password in **Settings** (press `s` on the Home "
+                     "screen), and every node uses it from your next exam or practice, so you never have to look "
+                     "it up.")
         with VerticalScroll():
             yield Markdown(text)
         with Horizontal(id="form-buttons"):
@@ -89,8 +94,10 @@ class NodeMenu(ModalScreen[str | None]):
         with Vertical(id="dialog"):
             yield Label(f"{self.node}: {self.state}", classes="title")
             ol = OptionList(
-                Option(f"SSH as {self.user} (returns here when you exit)", id="ssh"),
-                Option("Serial console (GRUB, emergency mode; Ctrl+] to leave)", id="console"),
+                Option(f"SSH as {self.user}, beside the task (s; Ctrl+] returns here)", id="ssh"),
+                Option(f"SSH as {self.user} in the whole window (returns here when you exit)", id="ssh-full"),
+                Option("Serial console, beside the task (c; GRUB, emergency mode; Ctrl+] returns here)", id="console"),
+                Option("Serial console in the whole window (Ctrl+] to leave)", id="console-full"),
                 Option("Power on", id="power-on"),
                 Option("Reset (hard reboot, like pressing the reset button)", id="reset"),
                 Option("Reset to exam start (LOSES all work on this node)", id="reset-to-start"),
@@ -176,6 +183,9 @@ class ExamScreen(Screen[None]):
             return
         number = int(event.item.id[1:])
         t = next(x for x in self.tasks if x["number"] == number)
+        self.query_one("#task-md", Markdown).update(self.task_markdown(t))
+
+    def task_markdown(self, t: dict[str, Any]) -> str:
         head = f"## Task {t['number']}: {t['title']}\n\n"
         meta = f"*{t['points']} points"
         if self.sess.show_difficulty:
@@ -189,12 +199,16 @@ class ExamScreen(Screen[None]):
             body += (f"\n\n> **Console:** select {t['node']} in the bar below and press **c**, or run "
                      f"`./autorelabel console {t['node']}`. "
                      f"{self.engine.console_login(self.sess, t['node'], markdown=True)}.")
-        self.query_one("#task-md", Markdown).update(head + meta + body)
+        return head + meta + body
 
     def tick(self) -> None:
         sess = self.sess = S.load(self.sess.id)
         if sess.state in (S.LOCKED, S.GRADING, S.GRADED, S.GRADING_INTERRUPTED):
-            self.app.switch_screen(GradingScreen(sess))
+            from .term import close_all
+
+            close_all(f"{sess.id}:")
+            if self.app.screen is self:        # the work view steps back first
+                self.app.switch_screen(GradingScreen(sess))
             return
         title = f"{sess.exam.upper()} {'EXAM' if sess.mode == 'exam' else 'PRACTICE'} · {len(self.tasks)} tasks"
         done = sum(1 for v in sess.marks.values() if v == "done")
@@ -278,7 +292,9 @@ class ExamScreen(Screen[None]):
             if not action:
                 return
             if action in ("ssh", "console"):
-                self.open_terminal(action, node)
+                self.open_work(action, node)
+            elif action in ("ssh-full", "console-full"):
+                self.open_terminal(action.removesuffix("-full"), node)
             elif action == "reset-to-start":
                 self.app.push_screen(Confirm(f"Reset {node} to the exam start?",
                                              f"Everything you did on {node} is lost. The clock keeps running.",
@@ -291,7 +307,7 @@ class ExamScreen(Screen[None]):
 
     def action_open(self, kind: str) -> None:
         if self.node_names:
-            self.open_terminal(kind, self.node_names[self.node_index])
+            self.open_work(kind, self.node_names[self.node_index])
 
     def ssh_user(self, node: str) -> str:
         return "student" if self.sess.exam == "rhce" and node == "control" else "root"
@@ -304,17 +320,47 @@ class ExamScreen(Screen[None]):
         self.app.call_from_thread(self.notify, f"{node}: {action} done")
         self.refresh_nodes()
 
-    def open_terminal(self, kind: str, node: str) -> None:
+    def terminal_command(self, kind: str, node: str) -> tuple[list[str], str, str]:
+        """The command line, the hint printed above it, and the work view's title line."""
         lab = self.engine.lab(self.sess.exam)
         v = lab.vm(node)
         if kind == "ssh":
+            user = self.ssh_user(node)
             cmd = ["ssh", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
-                   "-o", "LogLevel=ERROR", f"{self.ssh_user(node)}@{v.lab_ip}"]
-            hint = f"SSH to {node} as {self.ssh_user(node)}. Type 'exit' to return to autorelabel."
-        else:
-            cmd = lab.hv.console_command(v.domain)
-            hint = (f"Serial console of {node}. {self.engine.console_login(self.sess, node)}\n"
-                    "Press Enter for a prompt; Ctrl+] returns to autorelabel.")
+                   "-o", "LogLevel=ERROR", f"{user}@{v.lab_ip}"]
+            return cmd, f"SSH to {node} as {user}.", f"{node} · SSH as {user} to {v.lab_ip}"
+        hint = f"Serial console of {node}. {self.engine.console_login(self.sess, node)}. Press Enter for a prompt."
+        return lab.hv.console_command(v.domain), hint, f"{node} · serial console"
+
+    def open_work(self, kind: str, node: str) -> None:
+        """The node's terminal beside the task. It keeps running when you go back to the list."""
+        from .term import SESSIONS, TermSession
+        from .work import STOPPED, WorkScreen
+
+        key = f"{self.sess.id}:{kind}:{node}"
+        session = SESSIONS.get(key)
+        cmd, hint, title = self.terminal_command(kind, node)
+        if session is None:
+            sid, engine = self.sess.id, self.engine
+
+            def size(cols: int, rows: int) -> None:
+                try:
+                    engine.size_console(S.load(sid), node, cols, rows)
+                except Exception:          # a console that can't be sized still works, wrapping at 80
+                    pass
+
+            session = SESSIONS[key] = TermSession(
+                kind, node, cmd, hint, read_only=lambda: S.load(sid).state in STOPPED,
+                on_size=size if kind == "console" else None)
+            session.start()
+        lst = self.query_one("#task-list", ListView)
+        self.app.push_screen(WorkScreen(self.sess, self.tasks, lst.index or 0, self.task_markdown, session,
+                                        f"{title} · Ctrl+] task list"))
+
+    def open_terminal(self, kind: str, node: str) -> None:
+        """The node's terminal in the whole window, autorelabel suspended until it ends."""
+        cmd, hint, _title = self.terminal_command(kind, node)
+        hint += " Type 'exit' to return to autorelabel." if kind == "ssh" else " Ctrl+] returns to autorelabel."
         with self.app.suspend():
             print(f"\n\x1b[1;36m{hint}\x1b[0m\n", flush=True)
             subprocess.run(cmd)

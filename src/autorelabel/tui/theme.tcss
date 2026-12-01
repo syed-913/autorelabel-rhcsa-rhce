@@ -93,6 +93,7 @@ Screen {
 #task-view { width: 1fr; padding: 0 2; }
 #node-bar { height: 3; padding: 0 2; background: $panel; }
 
+
 /* Results */
 #score {
     height: 5;
