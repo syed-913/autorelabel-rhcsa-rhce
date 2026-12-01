@@ -9,6 +9,7 @@ import shutil
 import time
 from typing import Any
 
+from . import lab as lab_mod
 from . import log, proc, remote
 from . import session as S
 from .engine import Engine
@@ -93,6 +94,12 @@ def _loop(session_id: str) -> int:
             return _grade(engine, sess)
         if sess.state != S.IN_PROGRESS:
             _log.info("session %s is %s; proctor exits", session_id, sess.state)
+            return 0
+        if not lab_mod.STATE_FILE.exists():
+            # The lab was removed under the exam (its VMs deleted with it): nothing is left to time,
+            # warn about, lock or grade.
+            _log.info("the lab of session %s is gone; the session is abandoned", session_id)
+            sess.transition(S.ABANDONED, reason="lab removed")
             return 0
         sess.tick()
         remaining = sess.remaining()

@@ -16,7 +16,7 @@ from textual.widgets import Footer, Markdown, Static
 from .. import session as S
 from .term import TermSession, TermView
 
-STOPPED = (S.LOCKED, S.GRADING, S.GRADED, S.GRADING_INTERRUPTED)
+STOPPED = (S.LOCKED, S.GRADING, S.GRADED, S.GRADING_INTERRUPTED, S.ABANDONED)
 
 
 class WorkScreen(Screen[None]):
@@ -78,7 +78,7 @@ class WorkScreen(Screen[None]):
 
         sess = self.sess = S.load(self.sess.id)
         if sess.state in STOPPED:
-            self.app.pop_screen()             # the exam screen takes over (grading)
+            self.app.pop_screen()             # the exam screen takes over (grading, or home)
             return
         clock = self.query_one("#work-clock", Static)
         if not sess.duration_s:

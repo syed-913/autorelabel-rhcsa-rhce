@@ -158,7 +158,7 @@ class Engine:
         lab = self.lab(sess.exam)
         sess.transition(S.PROVISIONING)
         try:
-            self._ensure_baseline(lab, step, on_line, cancel)
+            self._ensure_baseline(lab, step, on_line, cancel, keep=sess.id)
             step("Restoring a clean lab")
             lab.revert(BASELINE)
             lab.start_all()
@@ -184,19 +184,21 @@ class Engine:
             raise
         sess.transition(S.READY)
 
-    def _ensure_baseline(self, lab: Lab, step: StepFn, line: LineFn | None, cancel: threading.Event | None) -> None:
+    def _ensure_baseline(self, lab: Lab, step: StepFn, line: LineFn | None, cancel: threading.Event | None,
+                         *, keep: str) -> None:
         st = lab.state()
         other = "rhce" if lab.exam == "rhcsa" else "rhcsa"
         other_lab = self.lab(other)
         if other_lab.exists():
             step(f"Removing the {other.upper()} lab (only one lab at a time)")
-            other_lab.destroy()
+            self.destroy_lab(other)
         fresh = (not lab.exists() or st.get("phase") not in ("baseline", "ready")
                  or st.get("profile") != self.settings.profile
                  or not all(BASELINE in lab.hv.snapshots(v.domain) for v in lab.vms))
         if fresh:
             if lab.exists():
                 step("Rebuilding the lab")
+                self.end_sessions_on_lab(lab.exam, keep=keep)
                 lab.destroy()
             lab.up(root_passwords={n: secrets_util.password() for n in lab.names()}, on_step=step,
                    on_line=line, cancel=cancel)
@@ -367,6 +369,28 @@ class Engine:
         if sess.state != S.ABANDONED:
             sess.transition(S.ABANDONED)
         S.set_current(None)
+
+    def end_sessions_on_lab(self, exam: str, *, keep: str | None = None) -> list[str]:
+        """Abandon the sessions that still need `exam`'s lab, which is about to be removed. An exam
+        in progress would otherwise keep its clock running in the proctor, with desktop warnings and
+        a lock at zero, for VMs that no longer exist. Graded sessions keep their results (a retake
+        prepares the lab again). `keep` is the session being prepared on the new lab."""
+        ended = []
+        for s in S.all_sessions():
+            if s.exam == exam and s.id != keep and s.state in S.ACTIVE_STATES - {S.GRADING}:
+                self.close_code_server(s)
+                s.transition(S.ABANDONED, reason="lab removed")
+                ended.append(s.id)
+        current = S.current()
+        if current and current.id in ended:
+            S.set_current(None)
+        return ended
+
+    def destroy_lab(self, exam: str, *, on_line: LineFn | None = None) -> list[str]:
+        """Remove `exam`'s lab VMs and end the sessions that needed them. Returns their ids."""
+        ended = self.end_sessions_on_lab(exam)
+        self.lab(exam).destroy(on_line=on_line)
+        return ended
 
     def retake(self, sess: S.Session, *, on_step: StepFn | None = None, on_line: LineFn | None = None,
                cancel: threading.Event | None = None) -> S.Session:

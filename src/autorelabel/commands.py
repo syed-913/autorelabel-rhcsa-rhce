@@ -197,8 +197,11 @@ def cmd_lab_health(args: argparse.Namespace) -> int:
 
 
 def cmd_lab_destroy(args: argparse.Namespace) -> int:
-    _lab(args.exam).destroy(on_line=_printer())
+    ended = _engine().destroy_lab(args.exam, on_line=_printer())
     print("Lab destroyed (networks, pool and box are kept; use uninstall to remove everything).")
+    if ended:
+        plural = "s" if len(ended) > 1 else ""
+        print(f"Ended the {args.exam.upper()} session{plural} that needed it: {', '.join(ended)}.")
     return 0
 
 

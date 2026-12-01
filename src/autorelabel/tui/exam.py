@@ -212,6 +212,14 @@ class ExamScreen(Screen[None]):
             if self.app.screen is self:        # the work view steps back first
                 self.app.switch_screen(GradingScreen(sess))
             return
+        if sess.state == S.ABANDONED:          # ended elsewhere: its lab was removed (lab destroy)
+            from .term import close_all
+
+            close_all(f"{sess.id}:")
+            if self.app.screen is self:
+                self.app.pop_to_home()
+                self.app.notify("This exam has ended: its lab was removed.", severity="warning", timeout=10)
+            return
         title = f"{sess.exam.upper()} {'EXAM' if sess.mode == 'exam' else 'PRACTICE'} · {len(self.tasks)} tasks"
         done = sum(1 for v in sess.marks.values() if v == "done")
         self.query_one("#exam-title", Static).update(f"{title} · {done} marked done")

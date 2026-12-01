@@ -509,11 +509,11 @@ class LabScreen(Screen[None]):
             def go(yes: bool | None) -> None:
                 if not yes:
                     return
-                from ..lab import Lab
+                from ..engine import Engine
 
                 def fn(step, line, cancel):
                     step("Destroying the RHCSA lab VMs")
-                    Lab(config.load(), "rhcsa").destroy(on_line=line)
+                    Engine().destroy_lab("rhcsa", on_line=line)
                     S.set_current(None)
                 self.app.push_screen(OperationScreen("Destroy lab", fn, cancellable=False),
                                      lambda _r: self.refresh_info())
