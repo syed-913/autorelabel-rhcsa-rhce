@@ -213,6 +213,10 @@ def seen_factors(previous_exams: list[list[str]]) -> dict[str, float]:
 
 
 def _order(bank: Bank, tasks: list[Task]) -> list[Task]:
+    """The order the candidate sees. The tasks that hold up other work come first (a node that
+    doesn't boot, an unknown root password, a node off the lab network, the anchors), each after
+    the ones it waits for, then the rest by domain. As in the real exam, the list can be worked
+    from the top: no task needs one that comes after it."""
     anchors = bank.blueprint.anchors
     domain_order = [d.id for d in bank.objectives.domains]
 
@@ -221,7 +225,20 @@ def _order(bank: Bank, tasks: list[Task]) -> list[Task]:
         d = domain_order.index(t.domain) if t.domain in domain_order else len(domain_order)
         return (a, d, t.id)
 
-    return sorted(tasks, key=key)
+    gates = sorted((t for t in tasks if t.gate is not None), key=key)
+    out: list[Task] = []
+
+    def place(t: Task) -> None:
+        if t in out:
+            return
+        for g in gates:     # a gate of a lower level on a node this task works on goes first
+            if g is not t and g.gate < t.gate and g.node in t.nodes:
+                place(g)
+        out.append(t)
+
+    for g in gates:
+        place(g)
+    return out + sorted((t for t in tasks if t.gate is None), key=key)
 
 
 def future_date(args: Any, rng: random.Random, today: datetime.date) -> str:
@@ -292,8 +309,8 @@ def generate(bank: Bank, seed: int, recency: dict[str, float] | None = None,
 
 
 def practice(bank: Bank, task_ids: list[str], seed: int, sweep: int | None = None) -> list[SelectedTask]:
-    """Practice set: the given tasks, in bank order, no blueprint constraints."""
-    tasks = [bank.tasks[t] for t in task_ids]
+    """Practice set: the given tasks in exam order (see `_order`), no blueprint constraints."""
+    tasks = _order(bank, [bank.tasks[t] for t in task_ids])
     params = resolve_params(tasks, bank.pools, random.Random(f"{bank.exam}:{seed}:practice"), sweep=sweep)
     return [SelectedTask(i + 1, t, p, bank.blueprint.points_for(t.difficulty))
             for i, (t, p) in enumerate(zip(tasks, params, strict=True))]

@@ -35,8 +35,9 @@ require:
   - [rhcsa.filesystems.nfs, rhcsa.filesystems.autofs]
   - [rhcsa.deploy.scheduling]
 
-# Present in every exam, in this order, like the real RHCSA
-anchors: [network-node1, repos, root-reset]
+# Present in every exam, in this order, like the real RHCSA: node1's network, node2's root
+# password, then the repositories of both nodes (which need the other two done first)
+anchors: [network-node1, root-reset, repos]
 
 # none | wave1 (every objective line has a primary task) | full (every facet, 2+ tasks per line)
 coverage_gate: full

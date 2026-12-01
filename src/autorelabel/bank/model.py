@@ -105,6 +105,25 @@ class Task:
     practice_only: bool = False      # valid drill, but never drawn into a full exam
     selftest_alone: bool = False     # a test of it destroys what other tasks hold (a whole disk)
 
+    @property
+    def gate(self) -> int | None:
+        """How the task holds up other work on its node until it is done, or None. Lower comes
+        first: 0 the node doesn't boot, 1 its root password is unknown, 2 it isn't on the lab
+        network, 3 an anchor the other tasks build on (repositories, the Ansible set-up)."""
+        if self.breaks_boot:
+            return 0
+        if f"{self.node}-root-password" in self.exclusive:
+            return 1
+        if self.console_only:
+            return 2
+        return 3 if self.anchor else None
+
+    @property
+    def nodes(self) -> set[str]:
+        """The nodes the task works on: its own, and the ones its scripts and checks use."""
+        names = {self.node, *(c.on for c in self.checks if c.on), *self.setup_scripts, *self.solution_scripts}
+        return names - {"utility"}
+
     # scripts discovered on disk: node name -> path
     def scripts(self, stem: str) -> dict[str, Path]:
         out: dict[str, Path] = {}

@@ -12,7 +12,7 @@ from autorelabel import labfacts
 from autorelabel.bank import load_bank
 from autorelabel.bank.lint import lint_bank
 from autorelabel.bank.model import Check, Task
-from autorelabel.bank.select import _disk_capacity_mib, _matches, generate
+from autorelabel.bank.select import _disk_capacity_mib, _matches, generate, practice
 from autorelabel.grader import Grader
 
 EXAMS = ("rhcsa", "rhce")
@@ -103,6 +103,38 @@ def test_the_next_exam_is_not_the_last_one_again(bank):
     # measured over 400 exams: RHCSA 4.5 -> 1.8 of 17, RHCE 6.3 -> 3.4 of 16
     assert held_back < without * 0.7, (without, held_back)
     assert held_back < free * 0.3, held_back
+
+
+def _works_from_the_top(tasks: list[Task]) -> None:
+    """No task waits for one listed after it: a gate (a node that doesn't boot, an unknown root
+    password, a node off the lab network, an anchor) comes before every task that works on its
+    node and needs it, and all gates come before the other tasks."""
+    for i, t in enumerate(tasks):
+        for later in tasks[i + 1:]:
+            if later.gate is None:
+                continue
+            assert t.gate is not None, (t.id, "listed before the gate", later.id)
+            assert not (later.gate < t.gate and later.node in t.nodes), (t.id, "needs", later.id)
+
+
+def test_generated_exams_can_be_worked_from_the_top(bank):
+    for seed in range(0, 2000, 7):
+        _works_from_the_top([s.task for s in generate(bank, seed)])
+
+
+def test_practice_puts_what_holds_up_a_node_first():
+    """The 1 December practice run: node2 unreachable (autoconnect) was listed after the firewall
+    task, which needs node2 on the network; and the repositories of node2 came before the reset
+    of its unknown root password."""
+    bank = load_bank("rhcsa")
+    ids = ["rhcsa.networking.firewall-remove-services", "rhcsa.software.configure-repos",
+           "rhcsa.networking.connection-autoconnect", "rhcsa.operate.root-password-reset",
+           "rhcsa.operate.boot-emergency-fstab", "rhcsa.networking.configure-node1"]
+    order = [s.task.id for s in practice(bank, ids, seed=1)]
+    assert order == ["rhcsa.operate.boot-emergency-fstab", "rhcsa.networking.configure-node1",
+                     "rhcsa.operate.root-password-reset", "rhcsa.networking.connection-autoconnect",
+                     "rhcsa.software.configure-repos", "rhcsa.networking.firewall-remove-services"]
+    _works_from_the_top([bank.tasks[t] for t in order])
 
 
 def test_bank_lints_clean(bank):
