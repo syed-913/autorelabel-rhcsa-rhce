@@ -301,9 +301,9 @@
   },
   "rhcsa.networking.connection-autoconnect": {
     "box": "RHEL 10.0 20261122.0609",
-    "date": "2026-11-22",
+    "date": "2026-12-01",
     "detail": "",
-    "digest": "e024cfec8563",
+    "digest": "3018ef5151d5",
     "shared": {
       "box": "2c164c703011",
       "checks": "0ea5820bf25f",
