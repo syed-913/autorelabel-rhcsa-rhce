@@ -47,10 +47,8 @@ def test_home_settings_history_render(configured):
 
 @pytest.mark.parametrize("exam", ["rhcsa", "rhce"])
 def test_practice_picker_lists_the_bank(configured, exam):
-    from textual.widgets import SelectionList
-
     from autorelabel.bank import load_bank
-    from autorelabel.tui.exam import PracticePicker
+    from autorelabel.tui.exam import PracticeList, PracticePicker
 
     async def run() -> None:
         app = AutorelabelApp()
@@ -58,8 +56,14 @@ def test_practice_picker_lists_the_bank(configured, exam):
             await pilot.pause()
             app.push_screen(PracticePicker(exam))
             await pilot.pause()
-            options = app.screen.query_one(SelectionList).option_count
-            assert options == len(load_bank(exam).tasks)
+            bank = load_bank(exam)
+            lst = app.screen.query_one(PracticeList)
+            assert sorted(lst.tasks) == sorted(bank.tasks)
+            titles = [str(o.prompt) for o in lst.options if o.disabled]       # a title per domain
+            assert titles == [d.title for d in bank.objectives.domains if any(t.domain == d.id
+                                                                              for t in bank.tasks.values())]
+            marked = {i for i, m in lst.marks.items() if m}                     # ⚑: holds up others
+            assert marked == {t.id for t in bank.tasks.values() if t.gate is not None}
 
     asyncio.run(run())
 
@@ -81,8 +85,8 @@ def test_enter_starts_practice_and_space_ticks(configured):
             lst = app.screen.query_one(PracticeList)
             lst.focus()
             await pilot.pause()
-            first = lst.get_option_at_index(0).value
-            second = lst.get_option_at_index(1).value
+            first = lst.get_option_at_index(1).id            # 0 is the first domain's title
+            second = lst.get_option_at_index(2).id
             await pilot.press("enter")
             await pilot.pause()
             assert started == [[first]] and not lst.selected

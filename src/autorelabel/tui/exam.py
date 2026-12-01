@@ -22,7 +22,6 @@ from textual.widgets import (
     Markdown,
     OptionList,
     ProgressBar,
-    SelectionList,
     Static,
 )
 from textual.widgets.option_list import Option
@@ -601,14 +600,89 @@ class ResultsScreen(Screen[None]):
 
 
 # --------------------------------------------------------------------------- Practice
-class PracticeList(SelectionList[str]):
-    """Space ticks a task; Enter starts the practice. SelectionList binds Enter to the same toggle
-    as space, which left Enter undoing a tick and never starting."""
+DIFFICULTY_RANK = {"easy": 0, "medium": 1, "hard": 2}
 
-    BINDINGS = [Binding("enter", "screen.start", "Start", show=False)]
+
+def gate_note(task: Any, prereqs: list[str]) -> tuple[str, str]:
+    """For a task that holds up others (see Task.gate): a short mark for the list and the full
+    reason. Every other task stands on its own."""
+    node, gate = task.node, task.gate
+    if gate is None:
+        return "", (f"On {node}. Stands on its own: it needs no other task, and no other task needs it.")
+    later = f"Picked with other {node} tasks, it comes first: "
+    if gate == 0:
+        return (f"⚑ {node} starts unbootable",
+                f"{node} starts in emergency mode until you repair it. {later}they need {node} running.")
+    if gate == 1:
+        return (f"⚑ {node}'s root password starts unknown",
+                f"You can't log in to {node} until you reset its root password. {later}they need the login.")
+    if gate == 2:
+        return (f"⚑ {node} starts off the network",
+                f"{node} can't be reached over SSH until you fix it from its console. {later}"
+                "they need it on the network.")
+    if task.anchor in prereqs:
+        return ("⚑ the other tasks build on it",
+                "The other tasks build on this one. Not picked, it is done for you; picked, it comes first.")
+    return ("⚑ software tasks need it",
+            "Picked, the nodes start without repositories, and it comes before the tasks that install "
+            "software. Not picked, the repositories already work.")
+
+
+class PracticeList(OptionList):
+    """The bank's tasks under their domains. Space ticks a task; Enter starts the practice."""
+
+    BINDINGS = [Binding("space", "tick", "Tick", show=False),
+                Binding("enter", "screen.start", "Start", show=False)]
+
+    def __init__(self, groups: list[tuple[str, list[tuple[Any, str]]]], **kwargs: Any):
+        self.ticked: list[str] = []
+        self.marks: dict[str, str] = {}
+        self.tasks: dict[str, Any] = {}
+        options: list[Option] = []
+        for title, tasks in groups:
+            options.append(Option(Text(title, style="bold"), disabled=True))
+            for task, mark in tasks:
+                self.tasks[task.id], self.marks[task.id] = task, mark
+                options.append(Option(self._prompt(task.id), id=task.id))
+        super().__init__(*options, **kwargs)
+
+    @property
+    def selected(self) -> list[str]:
+        return list(self.ticked)
+
+    def _prompt(self, task_id: str) -> Text:
+        t = self.tasks[task_id]
+        text = Text()
+        text.append("☑ " if task_id in self.ticked else "☐ ", style="bold green" if task_id in self.ticked else "")
+        text.append(t.title)
+        name, color = BADGE[t.difficulty]
+        text.append(f"  {name}", style=color)
+        if mark := self.marks[task_id]:
+            text.append(f"  {mark}", style="yellow")
+        return text
+
+    def highlighted_task(self) -> Any:
+        if self.highlighted is None:
+            return None
+        option = self.get_option_at_index(self.highlighted)
+        return self.tasks.get(option.id or "")
+
+    def action_tick(self) -> None:
+        task = self.highlighted_task()
+        if task is None:
+            return
+        if task.id in self.ticked:
+            self.ticked.remove(task.id)
+        else:
+            self.ticked.append(task.id)
+        self.replace_option_prompt(task.id, self._prompt(task.id))
 
 
 class PracticePicker(Screen[None]):
+    DEFAULT_CSS = """
+    #practice-list { height: 1fr; }
+    #practice-note { height: 2; padding: 0 2; }
+    """
     BINDINGS = [("escape", "back", "Back"), ("enter", "start", "Start")]
 
     def __init__(self, exam: str = "rhcsa"):
@@ -619,24 +693,38 @@ class PracticePicker(Screen[None]):
         from ..bank import load_bank
 
         bank = load_bank(self.exam)
+        prereqs = bank.blueprint.practice_prereqs
         yield Static(f"{self.exam.upper()} practice: choose tasks (space to tick several, Enter to start)",
                      classes="title")
         yield Static("Untimed. You can check your work at any time (k) and after a reboot (r), and read the "
-                     "solution (v).", classes="muted")
-        options = []
-        titles = {d.id: d.title for d in bank.objectives.domains}
-        for t in sorted(bank.tasks.values(), key=lambda x: (x.domain, x.difficulty, x.id)):
-            label = Text()
-            label.append(f"[{titles[t.domain][:28]:28}] ", style="dim")
-            label.append(t.title)
-            name, color = BADGE[t.difficulty]
-            label.append(f"  {name}", style=color)
-            options.append((label, t.id))
-        yield PracticeList(*options, id="practice-list")
+                     "solution (v). Tasks are grouped by exam objective. ⚑ marks a task that holds up others: "
+                     "picked together, it comes first. Every other task stands on its own.", classes="muted")
+        groups = []
+        for domain in bank.objectives.domains:
+            tasks = sorted((t for t in bank.tasks.values() if t.domain == domain.id),
+                           key=lambda t: (t.gate is None, DIFFICULTY_RANK[t.difficulty], t.title))
+            if tasks:
+                groups.append((domain.title, [(t, gate_note(t, prereqs)[0]) for t in tasks]))
+        yield PracticeList(groups, id="practice-list")
+        yield Static(id="practice-note", classes="muted")
         with Horizontal(id="form-buttons"):
             yield Button("Start practice", id="start", variant="primary")
             yield Button("Back", id="back")
         yield Footer()
+
+    def on_mount(self) -> None:
+        lst = self.query_one(PracticeList)
+        lst.highlighted = 1                       # the first task, under the first domain's title
+        lst.focus()
+
+    def on_option_list_option_highlighted(self, event: OptionList.OptionHighlighted) -> None:
+        lst = self.query_one(PracticeList)
+        task = lst.highlighted_task()
+        if task is not None:
+            from ..bank import load_bank
+
+            note = gate_note(task, load_bank(self.exam).blueprint.practice_prereqs)[1]
+            self.query_one("#practice-note", Static).update(f"{task.title}: {note}")
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "start":
@@ -647,9 +735,9 @@ class PracticePicker(Screen[None]):
     def action_start(self) -> None:
         """The ticked tasks, or with none ticked, the highlighted one."""
         lst = self.query_one(PracticeList)
-        chosen = list(lst.selected)
-        if not chosen and lst.highlighted is not None:
-            chosen = [lst.get_option_at_index(lst.highlighted).value]
+        chosen = lst.selected
+        if not chosen and (task := lst.highlighted_task()) is not None:
+            chosen = [task.id]
         if not chosen:
             self.notify("Tick at least one task (space).", severity="warning")
             return
@@ -660,4 +748,3 @@ class PracticePicker(Screen[None]):
 
     def action_back(self) -> None:
         self.app.pop_screen()
-
