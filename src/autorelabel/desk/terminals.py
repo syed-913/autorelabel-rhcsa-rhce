@@ -69,6 +69,7 @@ class Terminal:
     writing: bool = False                                      # a writer callback waits for room
     loop: asyncio.AbstractEventLoop | None = None
     read_only: Callable[[], bool] = lambda: False
+    ended_hint: str = "Open a new shell from the node's tab."     # what to do once it has ended
 
     # --- life cycle --------------------------------------------------------------------------------
     def start(self, loop: asyncio.AbstractEventLoop, env: dict[str, str] | None = None) -> None:
@@ -143,8 +144,7 @@ class Terminal:
         except OSError:
             pass
         self.fd = -1
-        note = (f"\r\n\x1b[2m[{self.title or self.kind} ended (exit {code}). "
-                "Open a new shell from the node's tab.]\x1b[0m\r\n")
+        note = f"\r\n\x1b[2m[{self.title or self.kind} ended (exit {code}). {self.ended_hint}]\x1b[0m\r\n"
         self._keep(note.encode())
         for c in list(self.clients):
             c.send(note.encode())
