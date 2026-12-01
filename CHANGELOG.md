@@ -4,6 +4,13 @@ Changes to the program, newest first. Planned versions are in [ROADMAP.md](ROADM
 
 Versions follow [semantic versioning](https://semver.org): a patch release (1.0.1) only fixes things, a minor release (1.1.0) adds something without breaking what you use, and a major release (2.0.0) may change how things work. The website and documentation aren't versioned. Check yours with `./autorelabel --version`.
 
+## 1.6.1 (2026-12-01)
+
+### Fixed
+
+- **An exam left behind kept its clock running.** Destroying the lab didn't end an exam that had started on it, so hours later its warnings (30, 10, 5 and 1 minutes left, then time is up) still reached your desktop, with the lab and autorelabel long gone. Destroying a lab, from **Lab and box**, `./autorelabel lab destroy` or when the other exam's lab takes its place, now ends the exam or practice that needed it. Graded sessions keep their results. An exam whose lab is gone also stops its clock by itself, and the exam screen goes back home when that happens.
+- **`clear` failed on the nodes from Ghostty.** SSH passes your terminal's type to the node, and RHEL 10 doesn't know newer ones such as Ghostty's `xterm-ghostty` or kitty's `xterm-kitty`, so `clear` stopped with "unknown terminal type". SSH from autorelabel's whole window and `./autorelabel ssh` now report `xterm-256color` for a terminal RHEL 10 doesn't know. The work view and the Exam Desk already did.
+
 ## 1.6.0 (2026-12-01)
 
 ### Added
