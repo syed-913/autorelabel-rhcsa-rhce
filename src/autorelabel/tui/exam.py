@@ -30,6 +30,7 @@ from .. import report
 from .. import session as S
 from ..engine import Engine
 from ..fsutil import read_json
+from ..termtype import ssh_env
 from .common import Confirm, Message
 
 BADGE = {"easy": ("easy", "green"), "medium": ("medium", "yellow"), "hard": ("hard", "red")}
@@ -373,7 +374,7 @@ class ExamScreen(Screen[None]):
         hint += " Type 'exit' to return to autorelabel." if kind == "ssh" else " Ctrl+] returns to autorelabel."
         with self.app.suspend():
             print(f"\n\x1b[1;36m{hint}\x1b[0m\n", flush=True)
-            subprocess.run(cmd)
+            subprocess.run(cmd, env=ssh_env())
 
     def action_check(self, reboot: bool) -> None:
         if not self.practice:

@@ -501,6 +501,7 @@ def cmd_ssh(args: argparse.Namespace) -> int:
     import os
 
     from . import session as S
+    from .termtype import ssh_env
 
     sess = _current()
     if sess.state in (S.LOCKED, S.GRADING):
@@ -509,7 +510,7 @@ def cmd_ssh(args: argparse.Namespace) -> int:
     user = args.user or ("student" if sess.exam == "rhce" and args.node == "control" else "root")
     cmd = ["ssh", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", "-o", "LogLevel=ERROR",
            f"{user}@{ip}"]
-    os.execvp("ssh", cmd)
+    os.execvpe("ssh", cmd, ssh_env())
     return 0
 
 
