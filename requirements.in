@@ -1,3 +1,6 @@
 textual>=0.80
 PyYAML>=6.0
 websockets>=16.0
+# the text interface's own terminal (the work view)
+pyte>=0.8.2
+wcwidth>=0.2.13,<0.3

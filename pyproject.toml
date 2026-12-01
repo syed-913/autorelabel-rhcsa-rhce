@@ -6,7 +6,7 @@ readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "syed-913" }]
 requires-python = ">=3.10"
-dependencies = ["textual>=0.80", "PyYAML>=6.0"]
+dependencies = ["textual>=0.80", "PyYAML>=6.0", "websockets>=16.0", "pyte>=0.8.2"]
 keywords = ["rhcsa", "rhce", "ex200", "ex294", "rhel", "practice-exam", "vagrant", "libvirt"]
 
 [project.scripts]
