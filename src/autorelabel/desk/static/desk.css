@@ -116,6 +116,7 @@ code {font-family: var(--mono); font-size: .92em; background: var(--surface); bo
 
 .stage {display: grid; gap: 10px; padding: 10px; min-height: 0; background: var(--bg)}
 .stage.two {grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)}
+.stage.two.rows {grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr)}
 .stage-note {display: grid; place-content: center; text-align: center; color: var(--muted); padding: 24px}
 .stage-note h2 {font-family: var(--display); font-weight: 650; color: var(--text); margin: 0 0 6px}
 .tile {display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); min-height: 0; background: var(--term-bg); border: 1px solid var(--term-rule);

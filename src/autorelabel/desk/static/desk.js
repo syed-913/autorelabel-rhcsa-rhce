@@ -18,7 +18,7 @@
                  'in shutdown': ['↻', 'rebooting', 'warn'], crashed: ['✗', 'crashed', 'bad'], unknown: ['?', 'unknown', '']};
 
   let secret = sessionStorage.getItem(KEY) || '';
-  let control = null, state = {}, currentTask = 1, lastTask = 1, currentNode = '', split = innerWidth >= 1600, retry = 0;
+  let control = null, state = {}, currentTask = 1, lastTask = 1, currentNode = '', split = innerWidth >= 1600 ? 'columns' : '', retry = 0;
   const tiles = new Map();                     // terminal id -> tile
   let busy = '';
 
@@ -242,12 +242,15 @@
     const mine = (state.terminals || []).filter((t) => t.node === currentNode);     // an ended shell stays until closed
     for (const t of state.terminals || []) if (!tiles.has(t.id)) attachTile(t, false);
     for (const [id, tile] of tiles) if (!(state.terminals || []).some((t) => t.id === id)) { tile.dispose(); tiles.delete(id); }
-    // the selected node's newest terminal, and with Split the newest other one, of any node, beside it
+    // the selected node's newest terminal, and with a split the newest other one, of any node, beside it
+    // ('columns') or under it ('rows')
     const first = mine[mine.length - 1];
     const other = split && first ? [...(state.terminals || [])].reverse().find((t) => t.id !== first.id) : null;
     const shown = [first, other].filter(Boolean).map((t) => tiles.get(t.id)).filter(Boolean);
     stage.classList.toggle('two', shown.length === 2);
-    $('split').setAttribute('aria-pressed', String(split));
+    stage.classList.toggle('rows', split === 'rows');
+    $('split').setAttribute('aria-pressed', String(split === 'columns'));
+    $('split-rows').setAttribute('aria-pressed', String(split === 'rows'));
     if (!shown.length) {
       const running = state.state === 'in_progress';
       if (unchanged(stage, ['note', currentNode, running])) return;
@@ -319,7 +322,8 @@
   $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
   $('new-shell').onclick = () => currentNode && send({do: 'shell', node: currentNode});
   $('new-console').onclick = () => currentNode && send({do: 'console', node: currentNode});
-  $('split').onclick = () => { split = !split; renderStage(); };
+  $('split').onclick = () => { split = split === 'columns' ? '' : 'columns'; renderStage(); };
+  $('split-rows').onclick = () => { split = split === 'rows' ? '' : 'rows'; renderStage(); };
   $('vscode').onclick = () => send({do: 'code'});
   function confirmThen(title, body, loss, ok, fn) {
     $('confirm-title').textContent = title; $('confirm-body').textContent = body; $('confirm-loss').textContent = loss; $('confirm-ok').textContent = ok;
