@@ -23,6 +23,7 @@ from autorelabel.tui.term import TermSession, TermView, VtScreen, encode_key
     ("backspace", "\x7f", False, b"\x7f"),
     ("escape", "\x1b", False, b"\x1b"),
     ("ctrl+c", "\x03", False, b"\x03"),
+    ("ctrl+c", None, False, b"\x03"),
     ("ctrl+@", "\x00", False, b"\x00"),
     ("up", None, False, b"\x1b[A"),
     ("up", None, True, b"\x1bOA"),            # vim and less switch the arrows to application mode
@@ -72,6 +73,8 @@ def test_the_screen_keeps_scrollback_and_the_alternate_screen():
     assert replies == [b"\x1b[5;1R"]                   # the console's size question gets an answer
     stream.feed(b"\x1b[3J")
     assert not screen.history                          # `clear`
+    stream.feed(b"\x1b[?4m\x1b[?6n\x1b[?1A\x1b[?r\r\nstill drawing")     # private queries vim and others send
+    assert "still drawing" in _text(screen)[-1] and replies == [b"\x1b[5;1R"]
 
 
 class _Host(App[None]):
@@ -107,6 +110,15 @@ def test_a_shell_runs_in_the_terminal_and_gets_every_key():
             assert await _until(pilot, lambda: "hi42" in _text(session.screen)), _text(session.screen)
             await pilot.press("tab", "ctrl+c")                  # to the shell, not to Textual
             assert app.focused is view and not session.exited
+            await pilot.press(*"sleep", "space", "3", "0", "enter")
+            await pilot.pause(0.3)
+            await pilot.press("ctrl+c")                          # interrupts the sleep: a new prompt at once
+
+            def prompt_after_sleep() -> bool:
+                lines = [x for x in _text(session.screen) if x]
+                return lines[-1] == "$" and "sleep 30" in "".join(lines[-3:])
+
+            assert await _until(pilot, prompt_after_sleep, 5), _text(session.screen)
             assert session.screen.columns == 80 and session.screen.lines == 20      # the PTY has the view's size
             await pilot.press(*"exit", "enter")
             assert await _until(pilot, lambda: session.exited)

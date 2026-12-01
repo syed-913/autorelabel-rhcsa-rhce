@@ -58,6 +58,8 @@ def encode_key(key: str, character: str | None, app_cursor: bool = False) -> byt
         return (f"\x1b[1;{bits + 1}{_SS3[name]}" if bits else f"\x1bO{_SS3[name]}").encode()
     if name == "tab" and "shift" in mods:
         return b"\x1b[Z"
+    if not character and mods == ["ctrl"] and len(name) == 1 and name.isalpha():
+        character = chr(ord(name.lower()) & 0x1F)            # Ctrl+C: 0x03
     character = character or _PLAIN.get(name)
     if character:
         return (("\x1b" if "alt" in mods else "") + character).encode()
@@ -136,6 +138,26 @@ class VtScreen(pyte.Screen):
         return self.main is not None
 
 
+def _ignoring_private(name: str) -> Callable[..., Any]:
+    """pyte passes `private=True` for any CSI that starts with "?", but most of its handlers don't
+    take it: vim's `CSI ? 4 m` (xterm's modifyOtherKeys query) stopped the screen. Those queries
+    aren't for this terminal, so they are ignored, as xterm ignores the ones it doesn't know."""
+    base = getattr(pyte.Screen, name)
+
+    def handler(self: VtScreen, *args: Any, private: bool = False, **kwargs: Any) -> Any:
+        return None if private else base(self, *args, **kwargs)
+
+    handler.__name__ = name
+    return handler
+
+
+for _name in ("select_graphic_rendition", "report_device_status", "cursor_up", "cursor_down", "cursor_back",
+              "cursor_forward", "cursor_down1", "cursor_up1", "cursor_to_column", "cursor_position",
+              "cursor_to_line", "insert_lines", "delete_lines", "insert_characters", "delete_characters",
+              "erase_characters", "clear_tab_stop", "set_margins"):
+    setattr(VtScreen, _name, _ignoring_private(_name))
+
+
 # --------------------------------------------------------------------------- one program
 class TermSession:
     """One program in a terminal (SSH to a node, or its console) and its screen. It outlives the
@@ -182,7 +204,10 @@ class TermSession:
             self.term.close()
 
     def _output(self, data: bytes) -> None:
-        self.stream.feed(data)
+        try:
+            self.stream.feed(data)
+        except Exception:               # a sequence pyte can't take: keep the screen, restart the parser
+            self.stream = pyte.ByteStream(self.screen)
         if self.client is not None and self.term is not None:
             self.term.ack(self.client, len(data))
         self.offset = min(self.offset, len(self.screen.history))
