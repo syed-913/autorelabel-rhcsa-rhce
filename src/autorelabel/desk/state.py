@@ -76,7 +76,10 @@ def _passwords(sess: S.Session, node: str) -> list[str]:
     if sess.exam == "rhce" and node == "control" and sess.accounts.get("student"):
         out.append(f"student password {sess.accounts['student']}")
     root = sess.given.get(node)
-    out.append(f"root password {root}" if root else "root password not given: see the tasks")
+    if root and sess.own_password:
+        out.append("root password: your own")
+    else:
+        out.append(f"root password {root}" if root else "root password not given: see the tasks")
     return out
 
 

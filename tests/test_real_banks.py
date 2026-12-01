@@ -244,6 +244,38 @@ def test_root_passwords_are_given_unless_a_task_resets_them(tmp_path, monkeypatc
     assert sorted(expired.given) == ["node2"]
 
 
+def test_your_own_root_password_goes_to_every_node(tmp_path, monkeypatch):
+    """Settings' root password: every node's root gets it (the utility server keeps its own), the
+    instructions give it, and the console's hint and the desk's node line don't repeat it."""
+    from autorelabel import config, paths
+    from autorelabel.desk.state import _passwords
+    from autorelabel.engine import Engine
+
+    monkeypatch.setattr(paths, "CONFIG_FILE", tmp_path / "config.json")
+    monkeypatch.setattr(paths, "SESSIONS", tmp_path / "sessions")
+    monkeypatch.setenv("VBOX_USER_HOME", "")
+    st = config.Settings(provider="libvirt", storage_dir=str(tmp_path), iso_path=str(tmp_path / "x.iso"),
+                         root_password="redhat")
+    config.save(st)
+    eng = Engine()
+    sess = eng.create("rhcsa", mode="practice", task_ids=["rhcsa.tools.archive-gzip-extract"], seed=7)
+    assert sess.own_password and sess.given == {"node1": "redhat", "node2": "redhat"}
+    assert sess.passwords["utility"] != "redhat"
+    assert eng.console_login(sess, "node1") == "Log in as root with your own root password"
+    assert _passwords(sess, "node2") == ["root password: your own"]
+    exam = eng.create("rhcsa", seed=7)                  # node2's is still the one you reset
+    assert exam.given == {"node1": "redhat"} and exam.passwords["node2"] == "redhat"
+
+
+@pytest.mark.parametrize(("value", "ok"), [("", True), ("redhat", True), ("Fl3ctr@g!", True), ("abc", False),
+                                           ("red hat", False), ("it's", False), ("a$b1", False)])
+def test_a_root_password_must_be_safe_to_type_anywhere(value, ok):
+    from autorelabel import config
+
+    assert (config.root_password_problem(value) == "") is ok
+    assert (not config.Settings(root_password=value).validate()) is ok
+
+
 def test_a_task_whose_test_wipes_a_disk_is_self_tested_alone():
     """gpt-partitions' mistake test writes a new partition table to node2's disk: in one batch
     with swap-partition and vg-extend, their tests then found their partitions gone."""

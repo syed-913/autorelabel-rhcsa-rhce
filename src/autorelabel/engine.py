@@ -133,11 +133,13 @@ class Engine:
         lab = self.lab(exam)
         # A task in the exclusive group "<node>-root-password" (resetting it) keeps it unknown.
         owned = {g for t in sess.tasks for g in bank.tasks[t["task"]].exclusive}
+        own = self.settings.root_password if not config.root_password_problem(self.settings.root_password) else ""
+        sess.own_password = bool(own)
         for name in lab.names():
             if lab.vm(name).spec.role == "utility":
                 sess.passwords[name] = secrets_util.password()
                 continue
-            pw = secrets_util.password()
+            pw = own or secrets_util.password()
             sess.passwords[name] = pw
             if f"{name}-root-password" not in owned:
                 sess.given[name] = pw
@@ -477,6 +479,8 @@ class Engine:
     def console_login(self, sess: S.Session, node: str, markdown: bool = False) -> str:
         """How to log in on a node's console, as the exam instructions give it."""
         pw, q = sess.given.get(node), "`" if markdown else ""
+        if pw and sess.own_password:
+            return f"Log in as {q}root{q} with your own root password"
         return f"Log in as {q}root{q}, password: {q}{pw}{q}" if pw else "Its root password is not given: see the tasks"
 
     def candidate_info(self, sess: S.Session, *, open_code_server: bool = True) -> dict[str, Any]:

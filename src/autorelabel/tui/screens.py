@@ -378,6 +378,12 @@ class SettingsScreen(Screen[None]):
         st = config.load()
         with VerticalScroll(id="form"):
             yield Static("Settings", classes="title")
+            yield Label("Root password for the lab nodes", classes="field-label")
+            yield Static("Choose your own and you never have to look it up: every node's root account gets it "
+                         "when an exam or practice starts. Only for the lab, so don't reuse a password you use "
+                         "anywhere else. Empty: a new random one for each session, shown in the instructions.",
+                         classes="field-help")
+            yield Input(value=st.root_password, placeholder="for example: redhat", id="rootpw")
             yield Label("Scoring", classes="field-label")
             yield Static("partial: each check earns its share of the task's points · strict: all-or-nothing per task",
                          classes="field-help")
@@ -414,6 +420,11 @@ class SettingsScreen(Screen[None]):
         st = config.load()
         sc = self.query_one("#scoring", RadioSet).pressed_button
         st.scoring = "strict" if sc and sc.id == "sc-strict" else "partial"
+        rootpw = self.query_one("#rootpw", Input).value.strip()
+        if problem := config.root_password_problem(rootpw):
+            self.notify(f"Root password: {problem}.", severity="error", timeout=10)
+            return
+        st.root_password = rootpw
         st.show_difficulty_during_exam = self.query_one("#showdiff", Switch).value
         st.forgive_downtime = self.query_one("#forgive", Switch).value
         try:

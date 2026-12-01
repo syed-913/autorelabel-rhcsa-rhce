@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
@@ -10,6 +11,8 @@ from . import paths
 from .fsutil import atomic_write_json, read_json
 
 PROVIDERS = ("libvirt", "virtualbox")
+# A root password you choose: typed on consoles and into chpasswd, so no quotes, spaces or `$`.
+ROOT_PASSWORD = re.compile(r"[A-Za-z0-9._@%+=!#^*-]{4,64}")
 PROFILES = ("lite", "standard")
 SCORING = ("partial", "strict")
 
@@ -28,6 +31,7 @@ class Settings:
     lab_subnet_virtualbox: str = "192.168.60.0/24"
     code_server: bool = True
     forgive_downtime: bool = True
+    root_password: str = ""           # every node's root password, your choice ("": a random one per session)
 
     @property
     def configured(self) -> bool:
@@ -45,7 +49,18 @@ class Settings:
             problems.append(f"unknown profile {self.profile!r}")
         if self.scoring not in SCORING:
             problems.append(f"unknown scoring mode {self.scoring!r}")
+        if problem := root_password_problem(self.root_password):
+            problems.append(f"root password: {problem}")
         return problems
+
+
+def root_password_problem(value: str) -> str:
+    """Why `value` can't be the lab's root password, or "" when it can ("" itself means random)."""
+    if not value or ROOT_PASSWORD.fullmatch(value):
+        return ""
+    if not 4 <= len(value) <= 64:
+        return "use 4 to 64 characters"
+    return "use letters, digits and . _ @ % + = ! # ^ * - only (no spaces or quotes)"
 
 
 def default_storage_dir() -> Path:
