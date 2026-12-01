@@ -35,6 +35,7 @@ The same check is on the home screen (**Doctor**, or press `d`). It never change
 |---|---|
 | **I don't know node1's root password.** | It is in the instructions: press `i` on the exam screen, or run `./autorelabel exam tasks`. The console also prints it when you connect. Only node2's password is unknown in an RHCSA exam, on purpose. |
 | **SSH to node1 doesn't work at the start.** | Expected: node1 has no network until you configure it. Use the console (`c` on the exam screen, or `./autorelabel console node1`). |
+| **`clear` on a node says `'xterm-ghostty': unknown terminal type`.** | The nodes don't know your terminal's type (Ghostty, kitty and other newer terminals). SSH from autorelabel (`s`, the `n` menu, `./autorelabel ssh`) reports `xterm-256color` for it. In an SSH session you started yourself, run `export TERM=xterm-256color` on the node, or in Ghostty add `shell-integration-features = ssh-env` to its configuration. |
 | **The console shows nothing.** | Press Enter. A serial console only prints when something writes to it. |
 | **A long command on the console runs over the prompt.** | The console learns its window's width when you log in on it, and in the Exam Desk whenever its tile changes size. If you resized your terminal after logging in on the console with `c`, log out and in again. |
 | **My computer crashed, rebooted or slept during an exam.** | Open `./autorelabel`. It notices and offers to resume. The time it was off isn't counted (unless you turned off *Forgive host downtime*). |

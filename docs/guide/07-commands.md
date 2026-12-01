@@ -213,7 +213,7 @@ These manage the lab VMs directly. Exams create and reset the lab by themselves,
 - `lab up` creates and sets up the lab without any exam tasks.
 - `lab status [exam]` prints each VM's power state and its management and lab addresses.
 - `lab health [exam]` checks the lab's services and prints any problem.
-- `lab destroy [exam]` deletes the lab VMs and their snapshots. The box, the networks and the storage pool are kept.
+- `lab destroy [exam]` deletes the lab VMs and their snapshots, and ends the exam or practice that still needed them (graded ones keep their results). The box, the networks and the storage pool are kept.
 
 ## RHCE content
 
