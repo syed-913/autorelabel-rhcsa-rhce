@@ -375,13 +375,13 @@ class Engine:
         in progress would otherwise keep its clock running in the proctor, with desktop warnings and
         a lock at zero, for VMs that no longer exist. Graded sessions keep their results (a retake
         prepares the lab again). `keep` is the session being prepared on the new lab."""
+        current = S.current()          # read first: an abandoned session is no longer "current"
         ended = []
         for s in S.all_sessions():
             if s.exam == exam and s.id != keep and s.state in S.ACTIVE_STATES - {S.GRADING}:
                 self.close_code_server(s)
                 s.transition(S.ABANDONED, reason="lab removed")
                 ended.append(s.id)
-        current = S.current()
         if current and current.id in ended:
             S.set_current(None)
         return ended

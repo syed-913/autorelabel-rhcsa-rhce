@@ -45,7 +45,7 @@ def test_destroying_a_lab_ends_the_sessions_that_need_it(sessions, monkeypatch):
                       "20261201-060000-bbbbbb": S.ABANDONED,     # ready, never started
                       "20261201-050000-cccccc": S.GRADED,        # results stay
                       "20261201-040000-dddddd": S.IN_PROGRESS}   # the other exam's lab is not touched
-    assert S.current() is None
+    assert not S._current_file().exists()
 
 
 def test_preparing_a_session_keeps_it(sessions):
