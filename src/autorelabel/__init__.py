@@ -1,3 +1,3 @@
 """autorelabel: RHCSA & RHCE practice exam simulator for RHEL 10."""
 
-__version__ = "1.5.3"
+__version__ = "1.6.0"
