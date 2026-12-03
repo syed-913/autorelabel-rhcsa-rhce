@@ -709,6 +709,8 @@ class PracticePicker(Screen[None]):
 
         bank = load_bank(self.exam)
         prereqs = bank.blueprint.practice_prereqs
+        # The reason under the list, worked out once: arrow keys only look it up.
+        self.notes = {t.id: f"{t.title}: {gate_note(t, prereqs)[1]}" for t in bank.tasks.values()}
         yield Static(f"{self.exam.upper()} practice: choose tasks (space to tick several, Enter to start)",
                      classes="title")
         yield Static("Untimed. You can check your work at any time (k) and after a reboot (r), and read the "
@@ -733,13 +735,8 @@ class PracticePicker(Screen[None]):
         lst.focus()
 
     def on_option_list_option_highlighted(self, event: OptionList.OptionHighlighted) -> None:
-        lst = self.query_one(PracticeList)
-        task = lst.highlighted_task()
-        if task is not None:
-            from ..bank import load_bank
-
-            note = gate_note(task, load_bank(self.exam).blueprint.practice_prereqs)[1]
-            self.query_one("#practice-note", Static).update(f"{task.title}: {note}")
+        if (note := self.notes.get(event.option.id or "")) is not None:
+            self.query_one("#practice-note", Static).update(note)
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "start":

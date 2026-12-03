@@ -97,6 +97,33 @@ def test_enter_starts_practice_and_space_ticks(configured):
     asyncio.run(run())
 
 
+def test_moving_through_the_practice_list_does_not_reload_the_bank(configured, monkeypatch):
+    """The note under the list follows the cursor. It used to load the whole bank again on every
+    arrow key (a quarter of a second each), so a held arrow key fell seconds behind."""
+    from autorelabel import bank as bank_pkg
+    from autorelabel.bank import load_bank
+    from autorelabel.tui.exam import PracticeList, PracticePicker
+
+    loads: list[str] = []
+
+    async def run() -> None:
+        app = AutorelabelApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            await pilot.pause()
+            app.push_screen(PracticePicker("rhcsa"))
+            await pilot.pause()
+            monkeypatch.setattr(bank_pkg, "load_bank", lambda exam: loads.append(exam) or load_bank(exam))
+            lst = app.screen.query_one(PracticeList)
+            await pilot.press("down", "down", "space", "down", "up")
+            await pilot.pause()
+            task = lst.highlighted_task()
+            note = str(app.screen.query_one("#practice-note").render())
+            assert task is not None and note.startswith(f"{task.title}: ")
+            assert loads == []
+
+    asyncio.run(run())
+
+
 def test_banner_fits_and_degrades():
     from autorelabel import banner
 
